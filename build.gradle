@@ -1,0 +1,78 @@
+plugins {
+    id 'java'
+    id 'maven-publish'
+}
+
+group = 'org.example.plugins'
+version = '1.0'
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    // Plugin API from Maven Local (published by FileSelector project)
+    compileOnly 'org.example.fileselector:plugin-api:1.0'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+// Task to build the plugin JAR with all dependencies
+jar {
+    archiveBaseName = 'flatten-plugin'
+    archiveVersion = version
+
+    // Include the compiled classes and resources
+    from(sourceSets.main.output)
+
+    manifest {
+        attributes(
+            'Implementation-Title': 'Flatten Plugin',
+            'Implementation-Version': version,
+            'Built-By': System.getProperty('user.name'),
+            'Built-Date': new Date(),
+            'Built-JDK': System.getProperty('java.version')
+        )
+    }
+}
+
+// Configure Maven Publishing
+publishing {
+    publications {
+        plugin(MavenPublication) {
+            groupId = 'org.example.plugins'
+            artifactId = 'flatten-plugin'
+            version = project.version
+
+            // Publish the plugin JAR
+            from components.java
+
+            pom {
+                name = 'Flatten Plugin'
+                description = 'File Selector plugin for flattening directory structures'
+
+                developers {
+                    developer {
+                        id = 'flatten-plugin'
+                        name = 'Flatten Plugin Team'
+                    }
+                }
+            }
+        }
+    }
+
+    repositories {
+        mavenLocal()
+    }
+}
+
+// Task to copy the built plugin to FileSelector's plugins directory (for local development)
+task deployPlugin(type: Copy) {
+    dependsOn jar
+    from jar.archiveFile
+    into '../FileSelector/plugins'
+}
