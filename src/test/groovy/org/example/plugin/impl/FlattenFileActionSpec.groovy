@@ -45,7 +45,7 @@ class FlattenFileActionSpec extends Specification {
         testFile.text = "content"
 
         when: "execute is called on the file"
-        action.execute(testFile, logger)
+        action.execute(testFile, null, logger)
 
         then: "the action logs that it's skipping the file"
         logger.infoMessages.any { it.contains("is not a directory") }
@@ -86,7 +86,7 @@ class FlattenFileActionSpec extends Specification {
         file2.text = "content2"
 
         when: "execute is called on the subdirectory"
-        action.execute(subDir, logger)
+        action.execute(subDir, null, logger)
 
         then: "flatten directory is created"
         File flattenDir = new File(parentDir, "flatten")
@@ -150,7 +150,7 @@ class FlattenFileActionSpec extends Specification {
         nestedFile.text = "nested content"
 
         when: "execute is called on the subdirectory"
-        action.execute(subDir, logger)
+        action.execute(subDir, null, logger)
 
         then: "flatten directory is created"
         File flattenDir = new File(parentDir, "flatten")
@@ -208,7 +208,7 @@ class FlattenFileActionSpec extends Specification {
         fileInSub.text = "subdir content"
 
         when: "execute is called on the subdirectory"
-        action.execute(subDir, logger)
+        action.execute(subDir, null, logger)
 
         then: "the existing file in flatten directory is not overwritten"
         existingFile.text == "existing content"
@@ -242,7 +242,7 @@ class FlattenFileActionSpec extends Specification {
         emptyDir.mkdir()
 
         when: "execute is called on the empty directory"
-        action.execute(emptyDir, logger)
+        action.execute(emptyDir, null, logger)
 
         then: "a message is logged about empty directory"
         logger.infoMessages.any { it.contains("Directory is empty, nothing to copy") }
@@ -282,7 +282,7 @@ class FlattenFileActionSpec extends Specification {
         long originalLastModified = sourceFile.lastModified()
 
         when: "execute is called on the subdirectory"
-        action.execute(subDir, logger)
+        action.execute(subDir, null, logger)
 
         then: "the copied file has the same last modified time"
         File flattenDir = new File(parentDir, "flatten")
@@ -341,7 +341,7 @@ class FlattenFileActionSpec extends Specification {
         new File(nestedDir, "nested.txt").text = "nested"
 
         when: "execute is called on the complex directory"
-        action.execute(subDir, logger)
+        action.execute(subDir, null, logger)
 
         then: "flatten directory is created"
         File flattenDir = new File(parentDir, "flatten")

@@ -2,6 +2,7 @@ package org.example.plugin.impl;
 
 import org.example.plugin.ActionLogger;
 import org.example.plugin.FileAction;
+import org.example.plugin.ProcessingContext;
 
 import java.io.File;
 import java.io.IOException;
@@ -22,7 +23,12 @@ public class FlattenFileAction implements FileAction {
     }
 
     @Override
-    public void execute(File file, ActionLogger logger) throws Exception {
+    public String getDescription() {
+        return "Flattens directory structures by copying all contents to a 'flatten' directory";
+    }
+
+    @Override
+    public void execute(File file, ProcessingContext context, ActionLogger logger) throws Exception {
         logger.info("Processing: " + file.getName());
 
         // Check if the entry is a directory
@@ -110,10 +116,5 @@ public class FlattenFileAction implements FileAction {
                 logger.error("Failed to copy " + sourcePath + ": " + e.getMessage());
             }
         });
-    }
-
-    @Override
-    public String getDescription() {
-        return "Flattens directory structures by copying all contents to a 'flatten' directory";
     }
 }
