@@ -10,8 +10,8 @@ import java.nio.file.Path
 /**
  * Test specification for {@link FlattenFileAction}.
  *
- * <p>Tests verify that the flatten action correctly copies directory contents one level up
- * to the parent directory, while preserving the original directory structure.</p>
+ * <p>Tests verify that the flatten action correctly copies directory contents to a new
+ * 'flatten' directory in the parent, while preserving the original directory structure.</p>
  */
 class FlattenFileActionSpec extends Specification {
 
@@ -54,7 +54,7 @@ class FlattenFileActionSpec extends Specification {
     }
 
     /**
-     * Tests the core flatten functionality: copying files from a subdirectory to its parent.
+     * Tests the core flatten functionality: copying files from a subdirectory to flatten directory.
      *
      * <pre>
      * Initial structure:
@@ -65,14 +65,15 @@ class FlattenFileActionSpec extends Specification {
      *
      * After flatten on subdir:
      * parent/
-     * ├── file1.txt       (copied from subdir)
-     * ├── file2.txt       (copied from subdir)
+     * ├── flatten/        (created by flatten action)
+     * │   ├── file1.txt   (copied from subdir)
+     * │   └── file2.txt   (copied from subdir)
      * └── subdir/         (original preserved)
      *     ├── file1.txt
      *     └── file2.txt
      * </pre>
      */
-    def "should copy directory contents one level up"() {
+    def "should copy directory contents to flatten directory"() {
         given: "a parent directory with a subdirectory containing files"
         File parentDir = tempDir.toFile()
         File subDir = new File(parentDir, "subdir")
@@ -87,9 +88,14 @@ class FlattenFileActionSpec extends Specification {
         when: "execute is called on the subdirectory"
         action.execute(subDir, logger)
 
-        then: "files are copied to parent directory"
-        new File(parentDir, "file1.txt").exists()
-        new File(parentDir, "file2.txt").exists()
+        then: "flatten directory is created"
+        File flattenDir = new File(parentDir, "flatten")
+        flattenDir.exists()
+        flattenDir.isDirectory()
+
+        and: "files are copied to flatten directory"
+        new File(flattenDir, "file1.txt").exists()
+        new File(flattenDir, "file2.txt").exists()
 
         and: "original files still exist in subdirectory"
         file1.exists()
@@ -99,13 +105,13 @@ class FlattenFileActionSpec extends Specification {
         subDir.exists()
 
         and: "copied files have same content"
-        new File(parentDir, "file1.txt").text == "content1"
-        new File(parentDir, "file2.txt").text == "content2"
+        new File(flattenDir, "file1.txt").text == "content1"
+        new File(flattenDir, "file2.txt").text == "content2"
 
         and: "success is logged"
         logger.infoMessages.any { it.contains("Copied: file1.txt") }
         logger.infoMessages.any { it.contains("Copied: file2.txt") }
-        logger.infoMessages.any { it.contains("Flatten complete. Copied: 2") }
+        logger.infoMessages.any { it.contains("Copied: 2 items to flatten directory") }
     }
 
     /**
@@ -123,8 +129,9 @@ class FlattenFileActionSpec extends Specification {
      *
      * After flatten on subdir:
      * parent/
-     * ├── nested/              ← Copied from subdir (entire directory tree)
-     * │   └── nested.txt       ← File inside copied directory
+     * ├── flatten/             ← Created by flatten action
+     * │   └── nested/          ← Copied from subdir (entire directory tree)
+     * │       └── nested.txt   ← File inside copied directory
      * └── subdir/              ← Original preserved
      *     └── nested/
      *         └── nested.txt
@@ -145,8 +152,12 @@ class FlattenFileActionSpec extends Specification {
         when: "execute is called on the subdirectory"
         action.execute(subDir, logger)
 
-        then: "nested directory is copied to parent with full structure"
-        File copiedNestedDir = new File(parentDir, "nested")
+        then: "flatten directory is created"
+        File flattenDir = new File(parentDir, "flatten")
+        flattenDir.exists()
+
+        and: "nested directory is copied to flatten directory with full structure"
+        File copiedNestedDir = new File(flattenDir, "nested")
         copiedNestedDir.exists()
         copiedNestedDir.isDirectory()
 
@@ -160,7 +171,7 @@ class FlattenFileActionSpec extends Specification {
     }
 
     /**
-     * Tests collision handling when a file with the same name already exists in the target.
+     * Tests collision handling when a file with the same name already exists in flatten directory.
      *
      * <p>The flatten action should not overwrite existing files. Instead, it skips them
      * and logs a message.</p>
@@ -168,37 +179,42 @@ class FlattenFileActionSpec extends Specification {
      * <pre>
      * Initial structure:
      * parent/
-     * ├── duplicate.txt      (content: "parent content")
+     * ├── flatten/
+     * │   └── duplicate.txt  (content: "existing content")
      * └── subdir/
      *     └── duplicate.txt  (content: "subdir content")
      *
      * After flatten on subdir:
      * parent/
-     * ├── duplicate.txt      (unchanged: "parent content" - not overwritten)
+     * ├── flatten/
+     * │   └── duplicate.txt  (unchanged: "existing content" - not overwritten)
      * └── subdir/
      *     └── duplicate.txt  (unchanged: "subdir content")
      * </pre>
      */
-    def "should skip files that already exist in target location"() {
-        given: "a subdirectory with a file and a file with same name in parent"
+    def "should skip files that already exist in flatten directory"() {
+        given: "a flatten directory with an existing file and a subdirectory with duplicate name"
         File parentDir = tempDir.toFile()
+        File flattenDir = new File(parentDir, "flatten")
+        flattenDir.mkdir()
+
+        File existingFile = new File(flattenDir, "duplicate.txt")
+        existingFile.text = "existing content"
+
         File subDir = new File(parentDir, "subdir")
         subDir.mkdir()
 
         File fileInSub = new File(subDir, "duplicate.txt")
         fileInSub.text = "subdir content"
 
-        File fileInParent = new File(parentDir, "duplicate.txt")
-        fileInParent.text = "parent content"
-
         when: "execute is called on the subdirectory"
         action.execute(subDir, logger)
 
-        then: "the existing file is not overwritten"
-        fileInParent.text == "parent content"
+        then: "the existing file in flatten directory is not overwritten"
+        existingFile.text == "existing content"
 
         and: "an info message is logged about skipping"
-        logger.infoMessages.any { it.contains("Target already exists, skipping: duplicate.txt") }
+        logger.infoMessages.any { it.contains("Target already exists in flatten directory, skipping: duplicate.txt") }
 
         and: "error count is incremented"
         logger.infoMessages.any { it.contains("Errors: 1") }
@@ -249,7 +265,8 @@ class FlattenFileActionSpec extends Specification {
      *
      * After flatten on subdir:
      * parent/
-     * ├── test.txt      (lastModified: T - same as original)
+     * ├── flatten/
+     * │   └── test.txt  (lastModified: T - same as original)
      * └── subdir/
      *     └── test.txt  (lastModified: T)
      * </pre>
@@ -268,7 +285,8 @@ class FlattenFileActionSpec extends Specification {
         action.execute(subDir, logger)
 
         then: "the copied file has the same last modified time"
-        File copiedFile = new File(parentDir, "test.txt")
+        File flattenDir = new File(parentDir, "flatten")
+        File copiedFile = new File(flattenDir, "test.txt")
         copiedFile.exists()
         // Allow small time difference due to file system precision
         Math.abs(copiedFile.lastModified() - originalLastModified) < 1000
@@ -292,11 +310,12 @@ class FlattenFileActionSpec extends Specification {
      *
      * After flatten on complex:
      * parent/
-     * ├── file1.txt          (copied from complex)
-     * ├── file2.txt          (copied from complex)
-     * ├── file3.txt          (copied from complex)
-     * ├── nested/            (copied from complex)
-     * │   └── nested.txt
+     * ├── flatten/           (created by flatten action)
+     * │   ├── file1.txt      (copied from complex)
+     * │   ├── file2.txt      (copied from complex)
+     * │   ├── file3.txt      (copied from complex)
+     * │   └── nested/        (copied from complex)
+     * │       └── nested.txt
      * └── complex/           (original preserved)
      *     ├── file1.txt
      *     ├── file2.txt
@@ -324,17 +343,21 @@ class FlattenFileActionSpec extends Specification {
         when: "execute is called on the complex directory"
         action.execute(subDir, logger)
 
-        then: "all files are copied"
-        new File(parentDir, "file1.txt").exists()
-        new File(parentDir, "file2.txt").exists()
-        new File(parentDir, "file3.txt").exists()
+        then: "flatten directory is created"
+        File flattenDir = new File(parentDir, "flatten")
+        flattenDir.exists()
 
-        and: "nested directory is copied"
-        new File(parentDir, "nested").exists()
-        new File(parentDir, "nested/nested.txt").exists()
+        and: "all files are copied to flatten directory"
+        new File(flattenDir, "file1.txt").exists()
+        new File(flattenDir, "file2.txt").exists()
+        new File(flattenDir, "file3.txt").exists()
+
+        and: "nested directory is copied to flatten directory"
+        new File(flattenDir, "nested").exists()
+        new File(flattenDir, "nested/nested.txt").exists()
 
         and: "correct count is logged"
-        logger.infoMessages.any { it.contains("Copied: 4") }
+        logger.infoMessages.any { it.contains("Copied: 4 items to flatten directory") }
     }
 
     /**
@@ -349,9 +372,9 @@ class FlattenFileActionSpec extends Specification {
      * Tests that the action returns a meaningful description.
      */
     def "should return correct description"() {
-        expect: "description mentions copying and flattening"
-        action.getDescription().toLowerCase().contains("copying")
+        expect: "description mentions flatten directory"
         action.getDescription().toLowerCase().contains("flatten")
+        action.getDescription().toLowerCase().contains("directory")
     }
 
     /**

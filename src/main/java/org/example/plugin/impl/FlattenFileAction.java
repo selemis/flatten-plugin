@@ -11,7 +11,8 @@ import java.nio.file.StandardCopyOption;
 
 /**
  * Plugin that flattens directory structures.
- * When executed on a directory, copies all its contents one level up to the parent directory.
+ * When executed on a directory, creates a "flatten" directory in the parent
+ * and copies all contents there to avoid naming conflicts.
  */
 public class FlattenFileAction implements FileAction {
 
@@ -37,8 +38,20 @@ public class FlattenFileAction implements FileAction {
             return;
         }
 
+        // Create flatten directory in parent
+        File flattenDir = new File(parentDir, "flatten");
+        if (!flattenDir.exists()) {
+            if (!flattenDir.mkdir()) {
+                logger.error("Failed to create flatten directory: " + flattenDir.getAbsolutePath());
+                return;
+            }
+            logger.info("Created flatten directory: " + flattenDir.getAbsolutePath());
+        } else {
+            logger.info("Using existing flatten directory: " + flattenDir.getAbsolutePath());
+        }
+
         logger.info("Flattening directory: " + file.getName());
-        logger.info("Copying contents to: " + parentDir.getAbsolutePath());
+        logger.info("Copying contents to: " + flattenDir.getAbsolutePath());
 
         // Get all contents of the directory
         File[] contents = file.listFiles();
@@ -47,18 +60,18 @@ public class FlattenFileAction implements FileAction {
             return;
         }
 
-        // Copy each item one level up
+        // Copy each item to flatten directory
         int copiedCount = 0;
         int errorCount = 0;
 
         for (File item : contents) {
             try {
                 Path sourcePath = item.toPath();
-                Path targetPath = parentDir.toPath().resolve(item.getName());
+                Path targetPath = flattenDir.toPath().resolve(item.getName());
 
                 // Check if target already exists
                 if (Files.exists(targetPath)) {
-                    logger.info("Target already exists, skipping: " + item.getName());
+                    logger.info("Target already exists in flatten directory, skipping: " + item.getName());
                     errorCount++;
                     continue;
                 }
@@ -78,7 +91,7 @@ public class FlattenFileAction implements FileAction {
             }
         }
 
-        logger.info("Flatten complete. Copied: " + copiedCount + ", Errors: " + errorCount);
+        logger.info("Flatten complete. Copied: " + copiedCount + " items to flatten directory. Errors: " + errorCount);
     }
 
     /**
@@ -101,6 +114,6 @@ public class FlattenFileAction implements FileAction {
 
     @Override
     public String getDescription() {
-        return "Flattens directory structures by copying all nested files to a single level";
+        return "Flattens directory structures by copying all contents to a 'flatten' directory";
     }
 }
