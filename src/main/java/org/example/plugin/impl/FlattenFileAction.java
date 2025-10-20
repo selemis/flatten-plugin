@@ -4,10 +4,14 @@ import org.example.plugin.ActionLogger;
 import org.example.plugin.FileAction;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 /**
  * Plugin that flattens directory structures.
- * TODO: Implement the flatten logic
+ * When executed on a directory, copies all its contents one level up to the parent directory.
  */
 public class FlattenFileAction implements FileAction {
 
@@ -18,13 +22,85 @@ public class FlattenFileAction implements FileAction {
 
     @Override
     public void execute(File file, ActionLogger logger) throws Exception {
-        // TODO: Implement flatten logic
         logger.info("Processing: " + file.getName());
-        logger.info("Flatten functionality not yet implemented");
+
+        // Check if the entry is a directory
+        if (!file.isDirectory()) {
+            logger.info("Skipping: " + file.getName() + " is not a directory");
+            return;
+        }
+
+        // Get the parent directory
+        File parentDir = file.getParentFile();
+        if (parentDir == null) {
+            logger.error("Cannot flatten root directory: " + file.getAbsolutePath());
+            return;
+        }
+
+        logger.info("Flattening directory: " + file.getName());
+        logger.info("Copying contents to: " + parentDir.getAbsolutePath());
+
+        // Get all contents of the directory
+        File[] contents = file.listFiles();
+        if (contents == null || contents.length == 0) {
+            logger.info("Directory is empty, nothing to copy");
+            return;
+        }
+
+        // Copy each item one level up
+        int copiedCount = 0;
+        int errorCount = 0;
+
+        for (File item : contents) {
+            try {
+                Path sourcePath = item.toPath();
+                Path targetPath = parentDir.toPath().resolve(item.getName());
+
+                // Check if target already exists
+                if (Files.exists(targetPath)) {
+                    logger.info("Target already exists, skipping: " + item.getName());
+                    errorCount++;
+                    continue;
+                }
+
+                // Copy the item (file or directory)
+                if (item.isDirectory()) {
+                    copyDirectory(sourcePath, targetPath, logger);
+                } else {
+                    Files.copy(sourcePath, targetPath, StandardCopyOption.COPY_ATTRIBUTES);
+                }
+                logger.info("Copied: " + item.getName());
+                copiedCount++;
+
+            } catch (IOException e) {
+                logger.error("Failed to copy " + item.getName() + ": " + e.getMessage());
+                errorCount++;
+            }
+        }
+
+        logger.info("Flatten complete. Copied: " + copiedCount + ", Errors: " + errorCount);
+    }
+
+    /**
+     * Recursively copies a directory and all its contents.
+     */
+    private void copyDirectory(Path source, Path target, ActionLogger logger) throws IOException {
+        Files.walk(source).forEach(sourcePath -> {
+            try {
+                Path targetPath = target.resolve(source.relativize(sourcePath));
+                if (Files.isDirectory(sourcePath)) {
+                    Files.createDirectories(targetPath);
+                } else {
+                    Files.copy(sourcePath, targetPath, StandardCopyOption.COPY_ATTRIBUTES);
+                }
+            } catch (IOException e) {
+                logger.error("Failed to copy " + sourcePath + ": " + e.getMessage());
+            }
+        });
     }
 
     @Override
     public String getDescription() {
-        return "Flattens directory structures by moving all nested files to a single level";
+        return "Flattens directory structures by copying all nested files to a single level";
     }
 }
