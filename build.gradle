@@ -4,7 +4,7 @@ plugins {
     id 'maven-publish'
 }
 
-group = 'org.example.plugins'
+group = 'com.selectrix.plugins'
 version = '1.0'
 
 repositories {
@@ -14,10 +14,10 @@ repositories {
 
 dependencies {
     // Plugin API from Maven Local (published by FileSelector project)
-    compileOnly 'org.example.fileselector:plugin-api:1.0'
+    compileOnly 'com.selectrix:plugin-api:1.0'
 
     // Test dependencies
-    testImplementation 'org.example.fileselector:plugin-api:1.0'
+    testImplementation 'com.selectrix:plugin-api:1.0'
     testImplementation 'org.spockframework:spock-core:2.3-groovy-3.0'
     testImplementation 'org.codehaus.groovy:groovy-all:3.0.19'
 }
@@ -54,7 +54,7 @@ jar {
 publishing {
     publications {
         plugin(MavenPublication) {
-            groupId = 'org.example.plugins'
+            groupId = 'com.selectrix.plugins'
             artifactId = 'flatten-plugin'
             version = project.version
 

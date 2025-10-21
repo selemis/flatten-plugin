@@ -1,6 +1,6 @@
-# Flatten Plugin for File Selector
+# Flatten Plugin for Selectrix
 
-This is an external plugin for the File Selector application that provides the ability to flatten directory structures.
+This is an external plugin for the Selectrix application that provides the ability to flatten directory structures.
 
 ## Features
 
@@ -12,15 +12,15 @@ This is an external plugin for the File Selector application that provides the a
 
 ### Prerequisites
 
-- The File Selector Plugin API must be published to Maven Local
+- The Selectrix Plugin API must be published to Maven Local
 
-To publish the API from the FileSelector project:
+To publish the API from the Selectrix project:
 ```bash
-cd /path/to/FileSelector
+cd /path/to/Selectrix
 ./gradlew publishPluginApiPublicationToMavenLocal
 ```
 
-This publishes `org.example.fileselector:plugin-api:1.0` to your local Maven repository (`~/.m2/repository`).
+This publishes `com.selectrix.selectrix:plugin-api:1.0` to your local Maven repository (`~/.m2/repository`).
 
 ### Build Instructions
 
@@ -30,13 +30,13 @@ This publishes `org.example.fileselector:plugin-api:1.0` to your local Maven rep
 ./gradlew publishToMavenLocal
 ```
 
-This publishes the plugin as `org.example.plugins:flatten-plugin:1.0` to `~/.m2/repository`.
+This publishes the plugin as `com.selectrix.plugins:flatten-plugin:1.0` to `~/.m2/repository`.
 
-FileSelector can then fetch it automatically via the `externalPlugins` configuration.
+Selectrix can then fetch it automatically via the `externalPlugins` configuration.
 
 **Option 2: Direct Deployment (Quick Testing)**
 ```bash
-# Build and deploy directly to FileSelector's plugins directory
+# Build and deploy directly to Selectrix's plugins directory
 ./gradlew deployPlugin
 ```
 
@@ -53,16 +53,16 @@ The built plugin JAR will be located in `build/libs/flatten-plugin-1.0.jar`
    ./gradlew publishToMavenLocal
    ```
 
-2. Add to FileSelector's `build.gradle`:
+2. Add to Selectrix's `build.gradle`:
    ```gradle
    dependencies {
-       externalPlugins 'org.example.plugins:flatten-plugin:1.0'
+       externalPlugins 'com.selectrix.plugins:flatten-plugin:1.0'
    }
    ```
 
-3. Build FileSelector (automatically copies plugin):
+3. Build Selectrix (automatically copies plugin):
    ```bash
-   cd /path/to/FileSelector
+   cd /path/to/Selectrix
    ./gradlew build
    ```
 
@@ -73,11 +73,11 @@ The built plugin JAR will be located in `build/libs/flatten-plugin-1.0.jar`
    ./gradlew deployPlugin
    ```
 
-2. Or manually copy `flatten-plugin-1.0.jar` to FileSelector's `plugins/` directory
+2. Or manually copy `flatten-plugin-1.0.jar` to Selectrix's `plugins/` directory
 
 ## Usage
 
-1. Launch File Selector
+1. Launch Selectrix
 2. Select one or more directories
 3. Choose "Flatten Directory" from the Action dropdown
 4. Click "Process Files"
@@ -96,7 +96,7 @@ FlattenPlugin/
 │       │       └── FlattenFileAction.java
 │       └── resources/
 │           └── META-INF/services/
-│               └── org.example.plugin.FileAction
+│               └── com.selectrix.plugin.FileAction
 ├── build.gradle
 ├── settings.gradle
 └── README.md
@@ -104,11 +104,11 @@ FlattenPlugin/
 
 ### API Dependency
 
-This plugin depends on the File Selector Plugin API (`org.example.fileselector:plugin-api:1.0`), which provides:
+This plugin depends on the Selectrix Plugin API (`com.selectrix.selectrix:plugin-api:1.0`), which provides:
 - `FileAction` interface - Main plugin interface
 - `ActionLogger` interface - Logging interface for console output
 
-The API is fetched from Maven Local repository, which must be published first from the FileSelector project.
+The API is fetched from Maven Local repository, which must be published first from the Selectrix project.
 
 ### Implementation Status
 
@@ -122,4 +122,4 @@ To implement:
 
 ## License
 
-Same as File Selector main application
+Same as Selectrix main application

@@ -1,10 +1,9 @@
-package org.example.plugin.impl
+package com.selectrix.plugin.impl
 
-import org.example.plugin.ActionLogger
+import com.selectrix.plugin.ActionLogger
 import spock.lang.Specification
 import spock.lang.TempDir
 
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
